@@ -1,27 +1,27 @@
-# Wie es funktioniert — CNSL & witty im Zusammenspiel
+# Wie es funktioniert — witty und deine Projektquelle
 
-Diese Dokumentation erklärt, wie **CNSL** und **witty** zusammenspielen, und wie du sie als PM selbst verbindest. Jeder Abschnitt endet mit einer kurzen 🔧-Randnotiz für technisch Interessierte — für den täglichen Gebrauch reicht der Haupttext.
+Diese Dokumentation erklärt, wie witty mit dem Ort zusammenspielt, an dem dein Projekt liegt (GitHub-Repo, Google Doc, Notion-Seite, Ordner …), und wie du beides als PM verbindest. Jeder Abschnitt endet mit einer kurzen 🔧-Randnotiz für technisch Interessierte — für den täglichen Gebrauch reicht der Haupttext.
 
-Auch live in witty selbst: `index.html` ist inzwischen die Startseite mit genau diesem Inhalt (Claim + CTAs oben, Erklärung darunter); das eigentliche Tool liegt unter `app.html`.
+Auch live in witty selbst: `index.html` ist die Startseite (Claim + CTAs oben, Erklärung darunter); das eigentliche Tool liegt unter `app.html`.
 
 ---
 
 ## 1. Überblick: Wer macht was
 
-Zwei Werkzeuge, zwei klar getrennte Rollen:
+Zwei klar getrennte Rollen:
 
-- **CNSL** ist das **System of Record**: Projekte, Notizen, Tasks, eine Wissensdatenbank ("Skills"). Alles, was dauerhaft gespeichert werden muss, lebt hier.
-- **witty** ist eine **PM-Audit-Linse**: Sie liest den Stand eines Projekts, stellt die richtigen Fragen entlang eines 14-Schritte-Schemas (Problem → Zielgruppe → Geschäftsmodell → ... → Go-to-Market) und erzeugt daraus einen Prompt, den eine LLM-Session (Claude, ChatGPT, ...) beantwortet.
+- **Deine Projektquelle** ist das **System of Record**: Code, Notizen, Konzepte, Tasks — wo auch immer du sie pflegst. witty schreibt dir keinen Ort vor.
+- **witty** ist eine **PM-Audit-Linse**: Es stellt die richtigen Fragen entlang eines 14-Schritte-Schemas (Problem → Zielgruppe → Geschäftsmodell → ... → Go-to-Market) und erzeugt daraus einen Prompt, den eine LLM-Session (Claude, ChatGPT, ...) beantwortet.
 
-Der Witz an der Verbindung: **witty selbst spricht nie mit CNSL.** Es gibt keine Schnittstelle, keinen Login, keinen Server dazwischen. witty erzeugt nur einen Text (den Audit-Prompt), der einen Link zu CNSL enthält — die ausführende LLM-Session liest diesen Link selbst und schreibt das Ergebnis zurück. witty bleibt dabei komplett zustandslos gegenüber CNSL.
+Der Witz an der Verbindung: **witty selbst greift nie auf deine Quelle zu.** Es gibt keine Schnittstelle, keinen Login, keinen Server dazwischen. witty schreibt nur den Link in den Audit-Prompt — die ausführende LLM-Session liest die Quelle mit ihren eigenen Werkzeugen. Deshalb ist witty anbieterunabhängig: Was die Session lesen kann, funktioniert.
 
-> 🔧 **Technisch:** witty = eine einzelne `app.html` (2934 Zeilen), kein Backend. CNSL = Next.js-App mit eigener Datenbank. Die einzige Kopplung ist ein Text-Link, kein API-Call zwischen den beiden Systemen — dadurch entfällt auch das sonst fällige CORS-Problem zwischen den unterschiedlichen Domains.
+> 🔧 **Technisch:** witty = eine einzelne `app.html` (~3300 Zeilen), kein Backend. Die einzige Kopplung ist ein Text-Link im Prompt, kein API-Call — dadurch gibt es weder CORS- noch Auth-Probleme auf witty-Seite. Zugriffsrechte regelt die LLM-Session (eigener HTTP-Zugriff, GitHub-CLI, Google-Drive-Connector, lokales Dateisystem …).
 
 ---
 
 ## 2. witty allein
 
-witty stellt dir für ein Projekt 14 Schritte eines PM-Schemas — von der ersten Problemhypothese bis zum Go-to-Market — als Fragenkatalog bereit. Du füllst ein kurzes Formular aus (Projektname, Beschreibung, aktuelle Phase, optional Links zu CNSL), witty generiert daraus einen langen, präzisen Audit-Prompt. Den kopierst du in eine LLM-Session deiner Wahl; die Antwort — ein vollständiges Markdown-Dokument — lädst du zurück in witty, das es lesbar aufbereitet (Ampel-Status pro Schritt, Geschäftsmodell-Canvas, Mini-P&L, Roadmap).
+witty stellt dir für ein Projekt 14 Schritte eines PM-Schemas — von der ersten Problemhypothese bis zum Go-to-Market — als Fragenkatalog bereit. Du füllst ein kurzes Formular aus (Projektname, Beschreibung, aktuelle Phase, optional den Link zu deiner Projektquelle), witty generiert daraus einen langen, präzisen Audit-Prompt. Den kopierst du in eine LLM-Session deiner Wahl; die Antwort — ein vollständiges Markdown-Dokument — lädst du zurück in witty, das es lesbar aufbereitet (Ampel-Status pro Schritt, Geschäftsmodell-Canvas, Mini-P&L, Roadmap).
 
 Bewusste Grenzen: witty hat **kein Backend, keinen eigenen LLM-Aufruf, keine Datenbank**. Das erzeugte Markdown-Dokument *ist* der gesamte Zustand — lädst du es später wieder, ist alles wieder da. Kein Login nötig, keine Cloud-Abhängigkeit außer der einen LLM-Session, die du sowieso schon nutzt.
 
@@ -29,38 +29,36 @@ Bewusste Grenzen: witty hat **kein Backend, keinen eigenen LLM-Aufruf, keine Dat
 
 ---
 
-## 3. CNSL allein (kurzer Rückblick)
+## 3. Die Projektquelle — Schritt für Schritt als PM
 
-CNSL organisiert Projekte mit Notizen und Tasks, dazu eine Skills-Wissensdatenbank. Für die Verbindung zu witty relevant ist ein einziger Mechanismus: der **Capability-Link**. Statt eines Logins bekommt jedes Projekt einen unerratbaren Link (eine lange, zufällige Adresse) — wer den Link hat, darf die Notizen und Tasks dieses Projekts lesen und neue Notizen anhängen. Kein Passwort, kein Account nötig; der Link selbst ist der Schlüssel.
+1. **Link besorgen**: Kopiere den Link zu dem Ort, an dem dein Projekt liegt — ein GitHub-Repo (oder ein Ordner darin), ein Google Doc, eine Notion-Seite, bei einer lokalen Session auch ein Ordnerpfad.
+2. **In witty eintragen**: Im Formular unter „Wo liegt dein Projekt?“.
+3. **Prompt generieren und ausführen**: witty ergänzt den Audit-Prompt um die Anweisung, die Quelle *vor* dem Audit zu lesen. Du kopierst den Prompt in deine LLM-Session wie gewohnt.
+4. **Ergebnis ablegen (optional)**: Kann die Session in die Quelle schreiben, bietet sie nach dem Audit an, das Ergebnis dort abzulegen (z. B. als `PM-STATUS.md` im Repo oder als neue Notiz). Ungefragt schreibt sie nichts — du entscheidest. Sonst lädst du das Dokument wie gewohnt herunter.
 
-> 🔧 **Technisch:** Route `app/api/agent/[slug]/route.ts`. `notesAgentGet()` liefert Notes (bis 200) + offene Tasks (bis 500) als einen Markdown-Feed, freigeschaltet über `project.notesAgentEnabled` + Slug-Match. `notesAgentPost()` hängt ausschließlich neue Notizen an — nie überschreibend — und protokolliert jeden Zugriff im Tracking Log des Projekt-Owners.
+Was der Prompt der LLM-Session dabei mitgibt:
 
----
+- **Die Quelle schlägt das Formular.** Sind Beschreibung, Ziel, Zahlen oder Konkurrenz im Formular leer oder veraltet, übernimmt sie die Angaben aus der Quelle, statt nachzufragen.
+- **Nicht raten.** Kommt sie nicht an die Quelle heran (privates Repo, kein Connector), bittet sie dich, den Inhalt einzufügen.
+- **Zugangsschlüssel bleiben geheim.** Enthält der Link einen Token oder ist ein Freigabe-Link, wiederholt sie ihn nicht im Output.
 
-## 4. Die Verbindung — Schritt für Schritt als PM
+Ergebnis: Dein Audit basiert auf dem echten, aktuellen Projektstand statt auf dem, was du gerade im Kopf hast.
 
-So nutzt du beide Werkzeuge zusammen:
+**Abgrenzung zu „Ressourcen“:** Das Formularfeld „Ressourcen“ ist für Belege von außen (Websites, Studien, Konkurrenz-Seiten). Die Projektquelle ist dein eigener Stand.
 
-1. **In CNSL**: Öffne das Projekt, aktiviere/kopiere den Notes-Agent-Link (Capability-Link aus Abschnitt 3).
-2. **In witty**: Trage den Link im Intake-Formular unter "CNSL Project" ein (optional zusätzlich einen "CNSL Skills"-Link, falls es eine passende Wissensseite gibt).
-3. **Prompt generieren und ausführen**: witty baut daraus zwei zusätzliche Zeilen in den Audit-Prompt — eine Anweisung an die LLM-Session, den Link *selbst* zu lesen, bevor sie das Audit schreibt. Du kopierst den Prompt in deine LLM-Session wie gewohnt.
-4. **Zurückschreiben**: Der Prompt weist die LLM-Session zusätzlich an, das Ergebnis als neue Notiz in CNSL zu speichern — dein Projektverlauf in CNSL wächst mit jedem Audit mit, ohne dass du etwas manuell kopieren musst.
-
-Ergebnis: Dein Audit basiert auf echten, aktuellen CNSL-Daten statt auf dem, was du gerade im Kopf hast — und die Erkenntnis landet automatisch dort, wo dein Team sie wiederfindet.
-
-> 🔧 **Technisch:** Felder `proj-cnsl-project`/`proj-cnsl-skills`, gelesen in `projectBlock()`, eingebaut in `buildPrompt()`. Da witty selbst nie fetcht, sondern nur Instruktionstext erzeugt, gibt es kein CORS- oder Auth-Problem — die Leseoperation passiert vollständig in der LLM-Session.
+> 🔧 **Technisch:** Feld `proj-source`, gelesen in `projectBlock()`, eingebaut in `buildPrompt()`, im `witty:project`-Block als `source:` mitgespeichert. Ältere Snapshots mit `cnslproj:` und alte localStorage-Werte (`witty.proj.cnslproject`) werden beim Laden automatisch ins neue Feld übernommen.
 
 ---
 
-## 5. Formular-Persistenz: nichts geht verloren
+## 4. Formular-Persistenz: nichts geht verloren
 
 Früher musste man Projektname, Beschreibung & Co. bei jedem neuen Audit erneut eintippen. Jetzt schreibt witty diese Angaben direkt mit ins generierte Dokument — unsichtbar im Markdown, aber maschinenlesbar. Lädst du später eine neuere Version desselben Projekts, füllt sich das Formular automatisch wieder.
 
-> 🔧 **Technisch:** `witty:project`-Fence, erzeugt in `projectBlock()`, beim Laden über `restoreProjectMeta()` zurück in die Formularfelder geschrieben. Die LLM-Session wird im Prompt angewiesen, diesen Block unverändert in ihre Antwort zu übernehmen.
+> 🔧 **Technisch:** `witty:project`-Fence, erzeugt in `projectBlock()`, beim Laden über `restoreProjectMeta()`/`renderProjectMeta()` zurück in die Formularfelder geschrieben. Die LLM-Session wird im Prompt angewiesen, diesen Block unverändert in ihre Antwort zu übernehmen.
 
 ---
 
-## 6. Iterieren statt neu auditieren
+## 5. Iterieren statt neu auditieren
 
 Fehlt in einem geladenen Audit etwas — z. B. die Gründungsgeschichte eines Projekts — musst du nicht bei null anfangen. Klick bei dem betroffenen Schritt auf "+ Anmerkung", schreib deine Ergänzung als Freitext. witty sammelt alle offenen Anmerkungen in einem eigenen "Update"-Tab (der nur erscheint, wenn wirklich etwas offen ist) und baut daraus einen zweiten, kürzeren Prompt: "Arbeite diese Anmerkungen ein, alles andere bleibt unverändert." Das Ergebnis ist eine neue Snapshot-Version, keine Neuerfindung des ganzen Dokuments.
 
@@ -68,12 +66,12 @@ Fehlt in einem geladenen Audit etwas — z. B. die Gründungsgeschichte eines Pr
 
 ---
 
-## 7. Vergleichen: was hat sich getan
+## 6. Vergleichen: was hat sich getan
 
-witty hat einen "Vergleich"-Tab, der zwei geladene Snapshots desselben Projekts gegenüberstellt — lokal, ganz ohne CNSL. Praktisch, wenn du schnell sehen willst, was sich zwischen zwei Audit-Läufen verändert hat, ohne beide Dokumente Zeile für Zeile selbst zu lesen.
+witty hat einen "Vergleich"-Tab, der zwei geladene Snapshots desselben Projekts gegenüberstellt — lokal, rein aus den beiden Dateien. Praktisch, wenn du schnell sehen willst, was sich zwischen zwei Audit-Läufen verändert hat, ohne beide Dokumente Zeile für Zeile selbst zu lesen.
 
-> 🔧 **Technisch:** `compareDocs()`/`renderCompare()`, rein dateibasiert (zwei Markdown-Strings verglichen), unabhängig vom CNSL-Notizen-Verlauf aus Abschnitt 4 — zwei verschiedene Wege zum selben Ziel ("was hat sich verändert"), aktuell nicht verknüpft.
+> 🔧 **Technisch:** `compareDocs()`/`renderCompare()`, rein dateibasiert (zwei Markdown-Strings verglichen), unabhängig davon, ob die Snapshots in deiner Projektquelle abgelegt sind.
 
 ---
 
-*Stand: 2026-08-08. Diese Datei liegt unter `witty/docs/ecosystem.md`, die dazugehörige Live-Seite ist `witty/index.html`. Beide werden bei größeren Änderungen am Ökosystem aktualisiert.*
+*Stand: 2026-12-04. Diese Datei liegt unter `witty/docs/ecosystem.md`, die dazugehörige Live-Seite ist `witty/index.html`. Beide werden bei größeren Änderungen am Ökosystem aktualisiert.*

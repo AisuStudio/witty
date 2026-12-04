@@ -19,7 +19,7 @@ Live auf [witty.aisu.studio](https://witty.aisu.studio) — `index.html` ist
 die Landingpage (Claim + CTAs), `app.html` das eigentliche Tool: Spiegel-Ansicht,
 Audit-Prompt und drei Breakouts (BMC, Mini-P&L, Roadmap). Siehe
 [PM-STATUS.md](./PM-STATUS.md) (witty is its own first use case), sowie
-[`docs/ecosystem.md`](./docs/ecosystem.md) für das Zusammenspiel mit CNSL.
+[`docs/ecosystem.md`](./docs/ecosystem.md) für das Zusammenspiel mit deiner Projektquelle (GitHub, Google Docs, …).
 
 **DE** — Das methodische Fundament liegt in
 [`docs/pm-flow-concept.md`](./docs/pm-flow-concept.md): die 14 Schritte

@@ -670,10 +670,8 @@
         <input type="text" class="projfield" id="proj-space" data-i18n-ph="qSpacePh">
         <label class="q qres" for="proj-resources" data-i18n="qRes"></label>
         <textarea class="projfield projdesc" id="proj-resources" rows="2" data-i18n-ph="qResPh"></textarea>
-        <label class="q" for="proj-cnsl-project" data-i18n="qCnslProject"></label>
-        <input type="text" class="projfield" id="proj-cnsl-project" data-i18n-ph="qCnslProjectPh">
-        <label class="q" for="proj-cnsl-skills" data-i18n="qCnslSkills"></label>
-        <input type="text" class="projfield" id="proj-cnsl-skills" data-i18n-ph="qCnslSkillsPh">
+        <label class="q" for="proj-source" data-i18n="qSource"></label>
+        <input type="text" class="projfield" id="proj-source" data-i18n-ph="qSourcePh">
       </div>
       <p class="projhint" data-i18n="projHint"></p>
       <div class="loadrow" style="margin:0 0 var(--sp-md)">
@@ -1071,11 +1069,9 @@ const I18N = {
     qComp: "Wer macht etwas Ähnliches? (optional)", qCompPh: "z. B. \"Notiz-Apps, Tabellen\" — oder \"kenne keine\"",
     qWhy: "Warum das Audit? (optional)", qWhyPh: "z. B. \"strategische Verortung\" oder \"entscheiden, ob ich Geld verlangen soll\"",
     qRes: "Ressourcen",
-    qResPh: "GitHub-Link, Website, Dateipfade, Doku … — leer lassen, wenn die LLM schon im Projekt sitzt oder du Dateien anhängst",
-    qCnslProject: "CNSL-Projekt (Link, optional)",
-    qCnslProjectPh: "Der agentSlug-Link dieses Projekts — die LLM-Session liest darüber Notes & Tasks, bevor sie auditiert",
-    qCnslSkills: "CNSL-Skills (Link, optional)",
-    qCnslSkillsPh: "Link zur Skills-/Wissensbasis, die für dieses Projekt relevant ist",
+    qResPh: "Website, Studien, Konkurrenz-Seiten, Doku … — Belege von außen, nicht dein eigener Projektstand",
+    qSource: "Wo liegt dein Projekt? (Link, optional)",
+    qSourcePh: "GitHub-Repo, Google Doc, Notion-Seite, Ordnerpfad … — dort liest die LLM den aktuellen Stand, bevor sie auditiert",
     projHint: "Alles ist optional: leer lassen ist ok, wenn die LLM-Session dein Projekt schon kennt (z. B. Claude Code direkt im Repo) — der Prompt sagt ihr dann, den Kontext zu nutzen. Der Prompt unten aktualisiert sich live mit deinen Antworten.",
     btnCopy: "Prompt kopieren", btnDlPrompt: "Als Datei laden", copied: "✓ kopiert",
     cliTitle: "Lieber im Terminal? Ein Befehl statt Copy-Paste",
@@ -1185,11 +1181,9 @@ const I18N = {
     qComp: "Who does something similar? (optional)", qCompPh: "e.g. \"note apps, spreadsheets\" — or \"none I know of\"",
     qWhy: "Why this audit? (optional)", qWhyPh: "e.g. \"strategic positioning\" or \"decide whether to charge money\"",
     qRes: "Resources",
-    qResPh: "GitHub link, website, file paths, docs … — leave empty if the LLM already sits inside the project or you attach files",
-    qCnslProject: "CNSL project (link, optional)",
-    qCnslProjectPh: "This project's agentSlug link — the LLM session reads notes & tasks from it before auditing",
-    qCnslSkills: "CNSL skills (link, optional)",
-    qCnslSkillsPh: "Link to the skills/knowledge base relevant to this project",
+    qResPh: "Website, studies, competitor pages, docs … — outside evidence, not your own project state",
+    qSource: "Where does your project live? (link, optional)",
+    qSourcePh: "GitHub repo, Google Doc, Notion page, folder path … — the LLM reads the current state there before auditing",
     projHint: "Everything is optional: leaving it empty is fine if the LLM session already knows your project (e.g. Claude Code inside the repo) — the prompt tells it to use that context. The prompt below updates live with your answers.",
     btnCopy: "Copy prompt", btnDlPrompt: "Download as file", copied: "✓ copied",
     cliTitle: "Prefer the terminal? One command instead of copy-paste",
@@ -1558,9 +1552,8 @@ function projectBlock() {
   const focus = $("proj-focus").value.trim();
   const space = $("proj-space").value.trim();
   const res = $("proj-resources").value.trim();
-  const cnslProject = $("proj-cnsl-project").value.trim();
-  const cnslSkills = $("proj-cnsl-skills").value.trim();
-  if (!name && !desc && !goal && !stageSet && !money && !comp && !focus && !space && !res && !cnslProject && !cnslSkills) return PROJECT_FALLBACK[lang];
+  const source = $("proj-source").value.trim();
+  if (!name && !desc && !goal && !stageSet && !money && !comp && !focus && !space && !res && !source) return PROJECT_FALLBACK[lang];
   const de = lang === "de";
   const lines = [(de ? "PROJEKT" : "PROJECT") + ": " + (name || "—")];
   if (desc)     lines.push((de ? "Was es ist: " : "What it is: ") + desc);
@@ -1571,23 +1564,17 @@ function projectBlock() {
   if (focus)    lines.push((de ? "Anlass für das Audit: " : "Reason for this audit: ") + focus);
   if (space)    lines.push((de ? "Themen/Nachbarmärkte zum Erkunden (erzeuge dafür die Sprachraum-Sektion): " : "Topics/adjacent markets to explore (produce the Language-Space section for these): ") + space);
   if (res)      lines.push((de ? "Ressourcen (nutze sie als Evidenzquellen): " : "Resources (use them as evidence sources): ") + res);
-  if (cnslProject) {
-    lines.push((de ? "CNSL-Projekt-Link (lies Notes & Tasks dieses Projekts über diesen Link, bevor du auditierst): " : "CNSL project link (read this project's notes & tasks via this link before auditing): ") + cnslProject);
+  if (source) {
+    lines.push((de ? "Projektquelle (hier liegt der aktuelle Stand — lies sie vor dem Audit mit den Werkzeugen, die du hast: Repo, Dokument, Connector, Dateisystem): " : "Project source (this is where the current state lives — read it before auditing with whatever tools you have: repo, document, connector, file system): ") + source);
     lines.push(de
-      ? "Hast du keinen eigenen HTTP-Zugriff, bitte darum, den Inhalt dieses Links einzufügen, statt zu raten. Wiederhole den Link nirgends im Output — er ist der Zugangsschlüssel zum Projekt."
-      : "If you have no HTTP access of your own, ask for this link's content to be pasted instead of guessing. Never repeat the link itself in your output — it's the project's access key.");
+      ? "Kommst du nicht an die Quelle heran, bitte darum, den Inhalt einzufügen, statt zu raten. Enthält der Link einen Zugangsschlüssel (Token, Freigabe-Link), wiederhole ihn nicht im Output."
+      : "If you can't reach the source, ask for its content to be pasted instead of guessing. If the link carries an access key (token, share link), don't repeat it in your output.");
     lines.push(de
-      ? "Schreibe nach Abschluss des Audits das vollständige PM-STATUS-Ergebnis als neue Note über denselben Link zurück (POST an den Link mit { title, body }; title z. B. \"witty — PM-STATUS Snapshot vN (Datum)\", body = das komplette Markdown) — das wird der Projekt-Speicher für künftige Vergleiche (Coach-Diff)."
-      : "When the audit is done, write the complete PM-STATUS result back as a new note via the same link (POST to the link with { title, body }; title e.g. \"witty — PM-STATUS snapshot vN (date)\", body = the full markdown) — this becomes the project's memory for future comparisons (coach-diff).");
+      ? "Die Quelle ist aktueller als die Felder oben — sind Beschreibung, Ziel, Kosten/Einnahmen, Konkurrenz o. Ä. hier leer oder wirken veraltet, übernimm sie aus der Quelle, statt danach zu fragen."
+      : "The source is more current than the fields above — if description, goal, costs/revenue, competitors etc. are empty or outdated here, take them from the source instead of asking.");
     lines.push(de
-      ? "Die Notes über diesen Link sind die aktuellere Quelle als die Felder oben — sind Beschreibung, Ziel, Kosten/Einnahmen, Konkurrenz o. Ä. hier leer oder wirken veraltet, übernimm sie stattdessen aus den CNSL-Notes, statt danach zu fragen."
-      : "The notes behind this link are the more current source than the fields above — if description, goal, costs/revenue, competitors etc. are empty or outdated here, take them from the CNSL notes instead of asking.");
-  }
-  if (cnslSkills) {
-    lines.push((de ? "CNSL-Skills-Link (lies die relevante Skills-/Wissensbasis über diesen Link): " : "CNSL skills link (read the relevant skills/knowledge base via this link): ") + cnslSkills);
-    lines.push(de
-      ? "Auch hier: ohne eigenen HTTP-Zugriff um Einfügen bitten, und den Link nie im Output wiederholen."
-      : "Same here: without HTTP access of your own, ask for a paste, and never repeat the link in your output.");
+      ? "Kannst du in die Quelle schreiben, biete nach dem Audit an, das vollständige PM-STATUS-Ergebnis dort abzulegen (z. B. als PM-STATUS.md oder neue Notiz) — schreib nichts ungefragt."
+      : "If you can write to the source, offer after the audit to store the full PM-STATUS result there (e.g. as PM-STATUS.md or a new note) — don't write anything unasked.");
   }
   const nl = s => s.replace(/\r?\n/g, " ");
   const meta = {};
@@ -1600,8 +1587,7 @@ function projectBlock() {
   if (focus)       meta.focus = nl(focus);
   if (space)       meta.space = nl(space);
   if (res)         meta.res = nl(res);
-  if (cnslProject) meta.cnslproj = cnslProject;
-  if (cnslSkills)  meta.cnslskills = cnslSkills;
+  if (source)      meta.source = source;
   lines.push("");
   lines.push(de
     ? "Gib den folgenden Datenblock unverändert in deinem PM-STATUS-Ergebnis aus (siehe AUSGABEFORMAT) — witty liest ihn beim nächsten Laden automatisch ein und stellt dieses Formular wieder her:"
@@ -1652,8 +1638,8 @@ Output ONLY the complete updated markdown document, no commentary before or afte
 function buildUpdatePrompt() { return UPDATE_PROMPTS[lang] + currentMd; }
 
 /* ============ State ============ */
-const LS = { lang: "witty.lang", md: "witty.project.md", pname: "witty.proj.name", pdesc: "witty.proj.desc", pgoal: "witty.proj.goal", pstage: "witty.proj.stage", pmoney: "witty.proj.money", pspace: "witty.proj.space", pcomp: "witty.proj.comp", pfocus: "witty.proj.focus", pres: "witty.proj.res", pcnslproj: "witty.proj.cnslproject", pcnslskills: "witty.proj.cnslskills" };
-const PROJ_FIELDS = [["proj-name","pname"],["proj-desc","pdesc"],["proj-goal","pgoal"],["proj-money","pmoney"],["proj-comp","pcomp"],["proj-focus","pfocus"],["proj-space","pspace"],["proj-resources","pres"],["proj-cnsl-project","pcnslproj"],["proj-cnsl-skills","pcnslskills"]];
+const LS = { lang: "witty.lang", md: "witty.project.md", pname: "witty.proj.name", pdesc: "witty.proj.desc", pgoal: "witty.proj.goal", pstage: "witty.proj.stage", pmoney: "witty.proj.money", pspace: "witty.proj.space", pcomp: "witty.proj.comp", pfocus: "witty.proj.focus", pres: "witty.proj.res", psource: "witty.proj.source" };
+const PROJ_FIELDS = [["proj-name","pname"],["proj-desc","pdesc"],["proj-goal","pgoal"],["proj-money","pmoney"],["proj-comp","pcomp"],["proj-focus","pfocus"],["proj-space","pspace"],["proj-resources","pres"],["proj-source","psource"]];
 let lang = localStorage.getItem(LS.lang) || "de";
 
 const $ = (id) => document.getElementById(id);
@@ -2793,8 +2779,10 @@ BREAKOUTS.experiment = renderExperiment;
 // witty:project — trägt das Formular aus dem Prompt-Tab zurück ins geladene
 // Dokument ein, damit ein gespeichertes PM-STATUS.md die Formularwerte beim
 // nächsten Laden von selbst wiederherstellt (statt nur im Browser zu leben).
-const PROJECT_META_MAP = { name: "pname", desc: "pdesc", goal: "pgoal", stage: "pstage", money: "pmoney", comp: "pcomp", focus: "pfocus", space: "pspace", res: "pres", cnslproj: "pcnslproj", cnslskills: "pcnslskills" };
+const PROJECT_META_MAP = { name: "pname", desc: "pdesc", goal: "pgoal", stage: "pstage", money: "pmoney", comp: "pcomp", focus: "pfocus", space: "pspace", res: "pres", source: "psource" };
 function renderProjectMeta(data) {
+  // ältere Snapshots: CNSL-Link wird zur Projektquelle
+  if (data.source === undefined && data.cnslproj) data.source = data.cnslproj;
   Object.entries(PROJECT_META_MAP).forEach(([k, lsKey]) => {
     if (data[k] !== undefined) localStorage.setItem(LS[lsKey], data[k]);
   });
@@ -3251,6 +3239,9 @@ const PREFILL = {
   pres: { de: "—", en: "—" }
 };
 function applyProjectFields() {
+  const oldCnsl = localStorage.getItem("witty.proj.cnslproject");
+  if (oldCnsl && !localStorage.getItem(LS.psource)) localStorage.setItem(LS.psource, oldCnsl);
+  ["witty.proj.cnslproject", "witty.proj.cnslskills"].forEach(k => localStorage.removeItem(k));
   const untouched = !PROJ_FIELDS.some(([, key]) => localStorage.getItem(LS[key]));
   PROJ_FIELDS.forEach(([id, key]) => {
     const stored = localStorage.getItem(LS[key]);
