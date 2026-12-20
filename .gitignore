@@ -1,2 +1,5 @@
 Design files (git Ignore)/
 .DS_Store
+
+# Audits und Coachings echter Projekte bleiben lokal (Repo ist öffentlich)
+Witty Coaching/
